@@ -42,7 +42,7 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
       - name: Install Android Gradle build template
-        run: godot --headless --editor --path . --install-android-build-template
+        run: godot --headless --editor --path . --install-android-build-template --quit
       - name: Create APK signing key
         run: |
           mkdir -p "$HOME/.android"
