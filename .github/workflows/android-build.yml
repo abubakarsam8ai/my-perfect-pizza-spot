@@ -48,16 +48,14 @@ jobs:
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Validate project
         run: godot --headless --editor --path . --quit
-      - name: Export signed APK
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/.android/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+      - name: Export and sign APK
         run: |
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-debug "Android" build/MyPerfectPizzaSpot.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" build/MyPerfectPizzaSpot-unsigned.apk
+          test -s build/MyPerfectPizzaSpot-unsigned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/MyPerfectPizzaSpot.apk build/MyPerfectPizzaSpot-unsigned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/MyPerfectPizzaSpot.apk
           test -s build/MyPerfectPizzaSpot.apk
-          jarsigner -verify -verbose -certs build/MyPerfectPizzaSpot.apk
       - uses: actions/upload-artifact@v4
         with:
           name: My-Perfect-Pizza-Spot-APK
