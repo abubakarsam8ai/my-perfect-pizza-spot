@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -32,6 +32,9 @@ jobs:
           curl -L --fail https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/templates.tpz
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -f /tmp/godot-templates/templates/android_source.zip
+          mkdir -p android/build
+          unzip -q /tmp/godot-templates/templates/android_source.zip -d android/build
       - name: Configure Godot Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -47,17 +50,16 @@ jobs:
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Validate project
         run: godot --headless --editor --path . --quit
-      - name: Build one universal release APK
+      - name: Build universal Android APK using Gradle
         run: |
           set -euo pipefail
           mkdir -p build
-          # Use Godot's standard Android export template, avoiding Gradle template generation.
           sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
           sed -i 's/architectures\/arm64-v8a=false/architectures\/arm64-v8a=true/' export_presets.cfg
-          sed -i 's/gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' export_presets.cfg
+          sed -i 's/gradle_build\/use_gradle_build=false/gradle_build\/use_gradle_build=true/' export_presets.cfg
           sed -i 's/package\/signed=true/package\/signed=false/' export_presets.cfg
-          sed -i 's/version\/code=1/version\/code=3/' export_presets.cfg
-          sed -i 's/version\/name="0.3.1"/version\/name="0.3.3"/' export_presets.cfg
+          sed -i 's/version\/code=1/version\/code=4/' export_presets.cfg
+          sed -i 's/version\/name="0.3.1"/version\/name="0.3.4"/' export_presets.cfg
           godot --headless --path . --export-release "Android" build/MyPerfectPizzaSpot-unsigned.apk
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -f -p 4 build/MyPerfectPizzaSpot-unsigned.apk build/MyPerfectPizzaSpot-aligned.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/MyPerfectPizzaSpot.apk build/MyPerfectPizzaSpot-aligned.apk
@@ -68,7 +70,7 @@ jobs:
           test -s build/MyPerfectPizzaSpot.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: My-Perfect-Pizza-Spot-Universal-Release
+          name: My-Perfect-Pizza-Spot-Gradle-Universal
           path: build/MyPerfectPizzaSpot.apk
           if-no-files-found: error
           retention-days: 14
