@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -44,7 +45,7 @@ jobs:
       - name: Validate project
         run: godot --headless --editor --path . --quit
       - name: Install project Android build template
-        run: godot --headless --editor --path . --install-android-build-template
+        run: godot --headless --editor --path . --install-android-build-template --quit
       - name: Export APK
         run: |
           mkdir -p build
