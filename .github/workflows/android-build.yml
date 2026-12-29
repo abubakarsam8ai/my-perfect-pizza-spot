@@ -32,10 +32,11 @@ jobs:
           curl -L --fail https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/templates.tpz
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          test -s /tmp/godot-templates/version.txt
-          cp /tmp/godot-templates/version.txt "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
+          printf '%s\n' "4.3.stable" > "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
           echo "Installed export template version:"
           cat "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
+          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
       - name: Configure Godot Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
