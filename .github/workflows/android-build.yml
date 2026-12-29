@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -44,12 +44,10 @@ jobs:
           EOF
       - name: Validate project
         run: godot --headless --editor --path . --quit
-      - name: Install project Android build template
-        run: godot --headless --editor --path . --install-android-build-template --quit
-      - name: Export APK
+      - name: Export APK and install Android build template
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/MyPerfectPizzaSpot.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" build/MyPerfectPizzaSpot.apk
           test -s build/MyPerfectPizzaSpot.apk
       - uses: actions/upload-artifact@v4
         with:
