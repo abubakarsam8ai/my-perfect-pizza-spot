@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -41,39 +41,35 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Create Android debug signing key
+      - name: Create APK signing key
         run: |
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Validate project
         run: godot --headless --editor --path . --quit
-      - name: Export separate 64-bit and 32-bit APKs
+      - name: Build one universal release APK
         run: |
-          set -e
+          set -euo pipefail
           mkdir -p build
-          cp export_presets.cfg /tmp/export_presets.cfg
-          # 64-bit ARM build for modern Android phones, including the Tecno BG6.
-          sed -i 's/architectures\/armeabi-v7a=true/architectures\/armeabi-v7a=false/' export_presets.cfg
-          sed -i 's/architectures\/arm64-v8a=false/architectures\/arm64-v8a=true/' export_presets.cfg
-          godot --headless --path . --install-android-build-template --export-debug "Android" build/pizza-arm64-unsigned.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/MyPerfectPizzaSpot-ARM64.apk build/pizza-arm64-unsigned.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/MyPerfectPizzaSpot-ARM64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MyPerfectPizzaSpot-ARM64.apk | head -8
-          # 32-bit ARM build as a separate compatibility option.
-          cp /tmp/export_presets.cfg export_presets.cfg
-          sed -i 's/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
+          # Build a release (not debug) APK containing both ARM architectures.
           sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
-          godot --headless --path . --export-debug "Android" build/pizza-arm32-unsigned.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/MyPerfectPizzaSpot-ARM32.apk build/pizza-arm32-unsigned.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/MyPerfectPizzaSpot-ARM32.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MyPerfectPizzaSpot-ARM32.apk | head -8
-          test -s build/MyPerfectPizzaSpot-ARM64.apk
-          test -s build/MyPerfectPizzaSpot-ARM32.apk
+          sed -i 's/architectures\/arm64-v8a=false/architectures\/arm64-v8a=true/' export_presets.cfg
+          sed -i 's/package\/signed=true/package\/signed=false/' export_presets.cfg
+          sed -i 's/version\/code=1/version\/code=2/' export_presets.cfg
+          sed -i 's/version\/name="0.3.1"/version\/name="0.3.2"/' export_presets.cfg
+          godot --headless --path . --install-android-build-template
+          godot --headless --path . --export-release "Android" build/MyPerfectPizzaSpot-unsigned.apk
+          # Align before signing and enable legacy v1 plus modern v2/v3 signatures.
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -f -p 4 build/MyPerfectPizzaSpot-unsigned.apk build/MyPerfectPizzaSpot-aligned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/MyPerfectPizzaSpot.apk build/MyPerfectPizzaSpot-aligned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 build/MyPerfectPizzaSpot.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/MyPerfectPizzaSpot.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MyPerfectPizzaSpot.apk | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:)"
+          unzip -t build/MyPerfectPizzaSpot.apk
+          test -s build/MyPerfectPizzaSpot.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: My-Perfect-Pizza-Spot-Android-APKs
-          path: |
-            build/MyPerfectPizzaSpot-ARM64.apk
-            build/MyPerfectPizzaSpot-ARM32.apk
+          name: My-Perfect-Pizza-Spot-Universal-Release
+          path: build/MyPerfectPizzaSpot.apk
           if-no-files-found: error
           retention-days: 14
