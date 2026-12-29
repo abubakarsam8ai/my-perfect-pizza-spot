@@ -32,6 +32,10 @@ jobs:
           curl -L --fail https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/templates.tpz
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s /tmp/godot-templates/version.txt
+          cp /tmp/godot-templates/version.txt "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
+          echo "Installed export template version:"
+          cat "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
       - name: Configure Godot Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -42,7 +46,11 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
       - name: Install Android Gradle build template
-        run: godot --headless --editor --path . --install-android-build-template --quit
+        run: |
+          godot --headless --editor --path . --install-android-build-template --quit
+          test -s android/build/.build_version
+          echo "Project Android template version:"
+          cat android/build/.build_version
       - name: Create APK signing key
         run: |
           mkdir -p "$HOME/.android"
