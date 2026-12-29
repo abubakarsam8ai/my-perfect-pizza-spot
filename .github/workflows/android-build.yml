@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -66,6 +66,13 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MyPerfectPizzaSpot.apk | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:)"
           unzip -t build/MyPerfectPizzaSpot.apk
           test -s build/MyPerfectPizzaSpot.apk
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pizza-build-${{ github.run_number }}
+          name: My Perfect Pizza Spot Android build ${{ github.run_number }}
+          files: build/MyPerfectPizzaSpot.apk
+          generate_release_notes: false
       - uses: actions/upload-artifact@v4
         with:
           name: My-Perfect-Pizza-Spot-Universal-Release
